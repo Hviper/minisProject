@@ -2,7 +2,9 @@
 set -euo pipefail
 umask 077
 : "${SUB_BAIYANG:?missing SUB_BAIYANG}" "${SUB_DASHO:?missing SUB_DASHO}" "${SUB_SAKURA:?missing SUB_SAKURA}"
-: "${GH_TOKEN:?missing SINGBOX_GIST_TOKEN}"
+if [[ ${PUBLISH:-false} == true ]]; then
+  : "${GH_TOKEN:?missing SINGBOX_GIST_TOKEN}"
+fi
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 id=a004b926c376dda1d5661be09c2c8731
@@ -15,8 +17,12 @@ for name in BAIYANG DASHO SAKURA; do
     exit 1
   fi
 done
-base=$(gh api "gists/$id" --jq '.history[0].version')
-curl -fLsS --max-time 45 "https://gist.githubusercontent.com/Hviper/$id/raw/$base/$file" -o "$work/base.json"
+raw="https://gist.githubusercontent.com/Hviper/$id/raw"
+if [[ ${PUBLISH:-false} == true ]]; then
+  base=$(gh api "gists/$id" --jq '.history[0].version')
+  raw="$raw/$base"
+fi
+curl -fLsS --max-time 45 "$raw/$file" -o "$work/base.json"
 python3 scripts/sync_nodes.py "$work/base.json" "$work/merged.json" "$work/BAIYANG" "$work/DASHO" "$work/SAKURA"
 archive=sing-box-1.14.4-linux-amd64-musl
 curl -fLsS --max-time 55 "https://github.com/SagerNet/sing-box/releases/download/v1.14.4/$archive.tar.gz" -o "$work/release.tar.gz"
