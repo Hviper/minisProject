@@ -1,0 +1,30 @@
+name: Sync sing-box subscriptions
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the validated configuration to Gist
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: singbox-config-sync
+  cancel-in-progress: false
+jobs:
+  sync:
+    if: github.event_name == 'workflow_dispatch' || vars.SINGBOX_SYNC_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch, merge and validate
+        env:
+          SUB_BAIYANG: ${{ secrets.SUB_BAIYANG }}
+          SUB_DASHO: ${{ secrets.SUB_DASHO }}
+          SUB_SAKURA: ${{ secrets.SUB_SAKURA }}
+          GH_TOKEN: ${{ secrets.SINGBOX_GIST_TOKEN }}
+          PUBLISH: ${{ (github.event_name == 'schedule' && vars.SINGBOX_SYNC_ENABLED == 'true') || (github.event_name == 'workflow_dispatch' && inputs.publish) }}
+        run: bash scripts/sync-singbox.sh
