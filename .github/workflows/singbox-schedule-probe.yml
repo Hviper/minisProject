@@ -1,7 +1,6 @@
 name: Sing-box schedule probe
 on:
   schedule:
-    - cron: '* * * * *'
     - cron: '*/5 * * * *'
     - cron: '17 */6 * * *'
   workflow_dispatch:
